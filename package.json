@@ -1,0 +1,27 @@
+{
+  "name": "ironsight-crm",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:api": "node server/api.js",
+    "dev:web": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "migrate": "node supabase/apply-migrations.js",
+    "push:keys": "node notifications/generate-vapid-keys.js",
+    "push:send": "node notifications/send-crm-push.js"
+  },
+  "dependencies": {
+    "pg": "^8.14.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.1",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.7"
+  }
+}
