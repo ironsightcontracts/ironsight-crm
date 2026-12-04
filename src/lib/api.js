@@ -19,7 +19,8 @@ export async function completeOnboarding(organizationName) {
   return request("/api/workspace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ organization_name: organizationName }) });
 }
 
-export async function fetchCrmDashboard() { return request("/api/crm/dashboard"); }
+function localTimezone() { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
+export async function fetchCrmDashboard() { return request(`/api/crm/dashboard?timezone=${encodeURIComponent(localTimezone())}`); }
 export async function fetchCrmCompany(companyId) { return request(`/api/crm/companies/${encodeURIComponent(companyId)}`); }
 export async function createCrmCompany(company) {
   return request("/api/crm/companies", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(company) });
@@ -37,7 +38,7 @@ export async function updateCrmTask(taskId, status) {
   return request(`/api/crm/tasks/${encodeURIComponent(taskId)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
 }
 export async function fetchCrmContacts() { return request("/api/crm/contacts"); }
-export async function fetchCrmTasks(filter = "open") { return request(`/api/crm/tasks?filter=${encodeURIComponent(filter)}`); }
+export async function fetchCrmTasks(filter = "open") { return request(`/api/crm/tasks?filter=${encodeURIComponent(filter)}&timezone=${encodeURIComponent(localTimezone())}`); }
 
 export async function fetchPushConfig() {
   const res = await fetch("/api/push/config");

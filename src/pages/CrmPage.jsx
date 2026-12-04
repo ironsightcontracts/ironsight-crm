@@ -104,6 +104,19 @@ export default function CrmPage() {
     try { setData(await fetchCrmDashboard()); } catch (err) { setError(err.message); }
   }
   useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    if (view !== "directory") return;
+    let cancelled = false;
+    setDirectoryLoading(true);
+    fetchCrmContacts().then((result) => {
+      if (!cancelled) setDirectoryContacts(result.contacts);
+    }).catch((err) => {
+      if (!cancelled) setError(err.message);
+    }).finally(() => {
+      if (!cancelled) setDirectoryLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [view]);
 
   async function addCompany(event) {
     event.preventDefault(); setBusy(true); setError("");
@@ -133,12 +146,9 @@ export default function CrmPage() {
     } catch (err) { if (requestId === detailRequestRef.current) setError(err.message); } finally { if (requestId === detailRequestRef.current) setDetailLoading(false); }
   }
   function closeDetail() { detailRequestRef.current += 1; setDetail(null); setDetailLoading(false); }
-  async function changeView(nextView) {
+  function changeView(nextView) {
     setSearchParams(nextView === "directory" ? { view: "directory" } : {});
-    if (nextView !== "directory") return;
-    setDirectoryLoading(true); setError("");
-    try { const result = await fetchCrmContacts(); setDirectoryContacts(result.contacts); }
-    catch (err) { setError(err.message); } finally { setDirectoryLoading(false); }
+    setError("");
   }
 
   if (!data) return <p className={error ? "status error" : "lede"}>{error || "Loading your CRM…"}</p>;

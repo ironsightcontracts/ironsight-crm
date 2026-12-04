@@ -118,16 +118,17 @@ async function handleWorkspace(req, res) {
   return send(res, 201, { workspace });
 }
 
-async function handleCrmDashboard(req, res) {
+async function handleCrmDashboard(req, res, url) {
   if (req.method !== "GET") return send(res, 405, { error: "Method not allowed" });
   const { organizationId } = await requireWorkspace(req);
+  const timezone = validTimezone(url.searchParams.get("timezone") || "UTC");
   const data = await withDb(async (db) => {
     const [summary, tasks, companies, activity] = await Promise.all([
       db.query(`select
         (select count(*)::int from crm_companies where organization_id = $1) as companies,
         (select count(*)::int from crm_contacts where organization_id = $1) as contacts,
-        (select count(*)::int from crm_tasks where organization_id = $1 and status = 'open' and due_at < date_trunc('day', now())) as overdue,
-        (select count(*)::int from crm_tasks where organization_id = $1 and status = 'open' and due_at >= date_trunc('day', now()) and due_at < date_trunc('day', now()) + interval '1 day') as due_today`, [organizationId]),
+        (select count(*)::int from crm_tasks where organization_id = $1 and status = 'open' and (due_at at time zone $2)::date < (now() at time zone $2)::date) as overdue,
+        (select count(*)::int from crm_tasks where organization_id = $1 and status = 'open' and (due_at at time zone $2)::date = (now() at time zone $2)::date) as due_today`, [organizationId, timezone]),
       db.query(`select t.*, c.name as company_name, concat_ws(' ', ct.first_name, ct.last_name) as contact_name
         from crm_tasks t left join crm_companies c on c.id = t.company_id
         left join crm_contacts ct on ct.id = t.contact_id
@@ -235,13 +236,16 @@ async function handleCrmTasks(req, res, taskId, url) {
   if (!taskId && req.method === "GET") {
     const filter = url.searchParams.get("filter") || "open";
     const where = ["t.organization_id = $1", "t.status = 'open'"];
-    if (filter === "overdue") where.push("t.due_at < date_trunc('day', now())");
-    else if (filter === "today") where.push("t.due_at >= date_trunc('day', now()) and t.due_at < date_trunc('day', now()) + interval '1 day'");
+    const parameters = [organizationId];
+    if (filter === "overdue" || filter === "today") {
+      parameters.push(validTimezone(url.searchParams.get("timezone") || "UTC"));
+      where.push(`(t.due_at at time zone $2)::date ${filter === "overdue" ? "<" : "="} (now() at time zone $2)::date`);
+    }
     const { rows } = await withDb((db) => db.query(
       `select t.*, c.name as company_name, concat_ws(' ', ct.first_name, ct.last_name) as contact_name
        from crm_tasks t left join crm_companies c on c.id = t.company_id
        left join crm_contacts ct on ct.id = t.contact_id
-       where ${where.join(" and ")} order by t.due_at asc`, [organizationId],
+       where ${where.join(" and ")} order by t.due_at asc`, parameters,
     ));
     return send(res, 200, { tasks: rows });
   }
@@ -342,7 +346,7 @@ export async function handleApiRequest(req, res) {
     if (url.pathname === "/api/push/config") return await handlePushConfig(req, res);
     if (url.pathname === "/api/push/preferences") return await handlePushPreferences(req, res);
     if (url.pathname === "/api/push/subscriptions") return await handlePushSubscriptions(req, res);
-    if (url.pathname === "/api/crm/dashboard") return await handleCrmDashboard(req, res);
+    if (url.pathname === "/api/crm/dashboard") return await handleCrmDashboard(req, res, url);
     if (url.pathname === "/api/crm/companies") return await handleCrmCompanies(req, res, url);
     if (url.pathname === "/api/crm/contacts") return await handleCrmContacts(req, res);
     if (url.pathname === "/api/crm/activities") return await handleCrmActivities(req, res);

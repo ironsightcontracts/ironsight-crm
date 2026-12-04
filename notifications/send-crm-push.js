@@ -72,7 +72,7 @@ async function findReminders(db) {
      left join crm_contacts ct on ct.id = t.contact_id
      where s.enabled = true
        and p.push_enabled = true
-       and extract(hour from now() at time zone p.timezone)::int = p.reminder_hour
+       and extract(hour from now() at time zone p.timezone)::int >= p.reminder_hour
        and (t.due_at at time zone p.timezone)::date <= (now() at time zone p.timezone)::date
      order by s.id, t.due_at`,
   );
