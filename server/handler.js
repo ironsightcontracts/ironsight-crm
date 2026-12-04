@@ -215,6 +215,15 @@ async function handleCrmContacts(req, res) {
 
 async function handleCrmActivities(req, res) {
   const { organizationId } = await requireWorkspace(req);
+  if (req.method === "GET") {
+    const { rows } = await withDb((db) => db.query(
+      `select a.*, c.name as company_name, concat_ws(' ', ct.first_name, ct.last_name) as contact_name
+       from crm_activities a left join crm_companies c on c.id = a.company_id
+       left join crm_contacts ct on ct.id = a.contact_id
+       where a.organization_id = $1 order by a.occurred_at desc`, [organizationId],
+    ));
+    return send(res, 200, { activities: rows });
+  }
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" });
   const body = await readJson(req);
   const summary = requireValue(body.summary, "Activity summary");

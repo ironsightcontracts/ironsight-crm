@@ -31,6 +31,7 @@ export async function createCrmContact(contact) {
 export async function createCrmActivity(activity) {
   return request("/api/crm/activities", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(activity) });
 }
+export async function fetchCrmActivities() { return request("/api/crm/activities"); }
 export async function createCrmTask(task) {
   return request("/api/crm/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(task) });
 }
